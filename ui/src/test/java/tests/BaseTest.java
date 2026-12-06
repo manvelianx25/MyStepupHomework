@@ -1,37 +1,27 @@
+
 package tests;
 
+import com.codeborne.selenide.Configuration;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
-import org.openqa.selenium.support.ui.WebDriverWait;
+import org.junit.jupiter.api.BeforeAll;
 
-import java.time.Duration;
+import static com.codeborne.selenide.Selenide.closeWebDriver;
 
 public class BaseTest {
-
-    protected WebDriver driver;
-    protected WebDriverWait wait;
 
     protected static final String BASE_URL = "http://localhost:8080";
     protected static final String ADMIN_URL = BASE_URL + "/admin";
 
-    @BeforeEach
-    void setUp() {
-        ChromeOptions options = new ChromeOptions();
-
-        driver = new ChromeDriver(options);
-
-        driver.manage().window().maximize();
-
-        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+    @BeforeAll
+    static void setUp() {
+        Configuration.browser = "chrome";
+        Configuration.baseUrl = BASE_URL;
+        Configuration.timeout = 10000;
+        Configuration.browserSize = "1920x1080";
     }
 
     @AfterEach
     void tearDown() {
-        if (driver != null) {
-            driver.quit();
-        }
+        closeWebDriver();
     }
 }

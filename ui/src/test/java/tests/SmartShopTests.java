@@ -1,256 +1,165 @@
+
 package tests;
 
+import com.codeborne.selenide.SelenideElement;
 import org.junit.jupiter.api.Test;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.ExpectedConditions;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static com.codeborne.selenide.Condition.*;
+import static com.codeborne.selenide.Selenide.*;
 
 public class SmartShopTests extends BaseTest {
 
-    // Локаторы авторизации
-    private static final By USERNAME = By.name("username");
-    private static final By PASSWORD = By.name("password");
-    private static final By LOGIN_BUTTON =
-            By.cssSelector("button[type='submit']");
+    // Локаторы админки
+    private static final String USERNAME = "input[name='username']";
+    private static final String PASSWORD = "input[name='password']";
+    private static final String PRODUCT_NAME = "#n-name";
+    private static final String PRODUCT_PRICE = "#n-price";
+    private static final String ADD_PRODUCT_BUTTON = "#add-btn";
 
-    // Локаторы создания товара
-    private static final By PRODUCT_NAME = By.id("n-name");
-    private static final By PRODUCT_PRICE = By.id("n-price");
-    private static final By ADD_PRODUCT_BUTTON = By.id("add-btn");
+    // Локаторы витрины и корзины
+    private static final String PRODUCT_CARD = ".product-card";
+    private static final String ADD_TO_CART_BUTTON =
+            "[data-action='add-to-cart']";
+    private static final String OPEN_CART_BUTTON = "#open-cart-btn";
+    private static final String CART_MODAL = "#cartModal";
 
-    // Локаторы витрины
-    private static final By PRODUCT_CARDS =
-            By.cssSelector(".product-card");
-
-    // Локаторы корзины
-    private static final By OPEN_CART_BUTTON = By.id("open-cart-btn");
-    private static final By CART_MODAL = By.id("cartModal");
-    private static final By CART_ITEMS = By.id("cart-items");
-
-    private static final String ADMIN_LOGIN = "admin";
-    private static final String ADMIN_PASSWORD = "secret123";
-
-
-    // Вспомогательный метод авторизации администратора
+    // Вход администратора
     private void loginAsAdmin() {
+        open(ADMIN_URL);
 
-        driver.get(ADMIN_URL);
+        $(USERNAME).shouldBe(visible).setValue("admin");
+        $(PASSWORD).shouldBe(visible).setValue("secret123");
 
-        driver.findElement(USERNAME).sendKeys(ADMIN_LOGIN);
-        driver.findElement(PASSWORD).sendKeys(ADMIN_PASSWORD);
+        $("button[type='submit']").shouldBe(enabled).click();
 
-        driver.findElement(LOGIN_BUTTON).click();
-
-        wait.until(
-                ExpectedConditions.visibilityOfElementLocated(
-                        PRODUCT_NAME
-                )
-        );
+        $(PRODUCT_NAME).shouldBe(visible);
     }
 
-
-    // Вспомогательный метод создания товара
+    // Создание товара через админку
     private void createProduct(String name, String price) {
+        loginAsAdmin();
 
-        driver.findElement(PRODUCT_NAME).sendKeys(name);
-        driver.findElement(PRODUCT_PRICE).sendKeys(price);
+        $(PRODUCT_NAME).shouldBe(visible).setValue(name);
+        $(PRODUCT_PRICE).shouldBe(visible).setValue(price);
 
-        driver.findElement(ADD_PRODUCT_BUTTON).click();
+        $(ADD_PRODUCT_BUTTON).shouldBe(enabled).click();
     }
 
-
-    // Вспомогательный метод открытия корзины
-    private void openCart() {
-
-        wait.until(
-                ExpectedConditions.elementToBeClickable(
-                        OPEN_CART_BUTTON
-                )
-        ).click();
-
-        wait.until(
-                ExpectedConditions.visibilityOfElementLocated(
-                        CART_MODAL
-                )
-        );
-    }
-
-
-    // Вспомогательный метод добавления первого товара в корзину
+    // Добавление первого товара в корзину
     private String addFirstProductToCart() {
+        SelenideElement product = $(PRODUCT_CARD).shouldBe(visible);
 
-        WebElement productCard = wait.until(
-                ExpectedConditions.visibilityOfElementLocated(
-                        PRODUCT_CARDS
-                )
-        );
+        String productName = product.getAttribute("data-name");
 
-        String productName = productCard.getAttribute("data-name");
-
-        WebElement addToCartButton = productCard.findElement(
-                By.cssSelector("[data-action='add-to-cart']")
-        );
-
-        wait.until(
-                ExpectedConditions.elementToBeClickable(
-                        addToCartButton
-                )
-        ).click();
+        product.$(ADD_TO_CART_BUTTON)
+                .shouldBe(visible)
+                .click();
 
         return productName;
     }
 
+    // Открытие корзины
+    private void openCart() {
+        $(OPEN_CART_BUTTON).shouldBe(visible).click();
 
-    // 1.1 Добавление товара через админку
-    // Проверка отображения товара на витрине
-
-    @Test
-    void shouldAddProductAndDisplayItOnStorefront() {
-
-        String productName =
-                "Selenium Product " + System.currentTimeMillis();
-
-        // Авторизация администратора
-        loginAsAdmin();
-
-        // Создание товара
-        createProduct(productName, "1999");
-
-        // Переход на витрину
-        driver.get(BASE_URL);
-
-        // Поиск карточки созданного товара
-        By productCard = By.cssSelector(
-                ".product-card[data-name='" + productName + "']"
-        );
-
-        WebElement createdProduct = wait.until(
-                ExpectedConditions.visibilityOfElementLocated(
-                        productCard
-                )
-        );
-
-        // Проверка названия товара
-        assertEquals(
-                productName,
-                createdProduct.findElement(By.tagName("h4")).getText(),
-                "Название созданного товара должно отображаться на витрине"
-        );
+        $(CART_MODAL).shouldBe(visible);
     }
 
-
-    // 1.2 Добавление товара в корзину
-    // Проверка отображения товара в корзине
-
+    // 2.1. Добавить товар через админку
+    // и проверить его отображение на витрине
     @Test
-    void shouldAddProductToCartAndDisplayIt() {
+    void shouldDisplayCreatedProductOnStorefront() {
+        String productName = "Selenide Product " + System.currentTimeMillis();
 
-        // Открываем витрину
-        driver.get(BASE_URL);
+        createProduct(productName, "500");
 
-        // Добавляем первый товар в корзину
+        open(BASE_URL);
+
+        $$(PRODUCT_CARD)
+                .findBy(attribute("data-name", productName))
+                .shouldBe(visible)
+                .shouldHave(text(productName));
+    }
+
+    // 2.2. Добавить товар в корзину
+    // и проверить его отображение
+    @Test
+    void shouldAddProductToCart() {
+        open(BASE_URL);
+
         String productName = addFirstProductToCart();
+
+        openCart();
+
+        $(CART_MODAL).shouldHave(text(productName));
+    }
+
+    // 2.3. Попытаться войти в админку
+    // с неверным логином и паролем
+    @Test
+    void shouldNotLoginWithInvalidCredentials() {
+        open(ADMIN_URL);
+
+        $(USERNAME).shouldBe(visible).setValue("wrong_user");
+        $(PASSWORD).shouldBe(visible).setValue("wrong_password");
+
+        $("button[type='submit']").shouldBe(enabled).click();
+
+        $(USERNAME).shouldBe(visible);
+        $(PRODUCT_NAME).shouldNotBe(visible);
+    }
+
+    // 2.4. Проверить сохранение товаров
+    // в корзине после обновления страницы
+    @Test
+    void shouldKeepProductsInCartAfterPageRefresh() {
+        open(BASE_URL);
+
+        String productName = addFirstProductToCart();
+
+        refresh();
+
+        openCart();
+
+        $(CART_MODAL).shouldHave(text(productName));
+    }
+
+    // 2.5. Добавить товар стоимостью более 300 рублей
+    // и проверить появление JavaScript Alert
+    @Test
+    void shouldShowAlertWhenCheckoutOrderOver300Rubles() {
+        String productName =
+                "Selenide Checkout Product " + System.currentTimeMillis();
+
+        // Создаём товар стоимостью 500 рублей
+        createProduct(productName, "500");
+
+        // Переходим на витрину
+        open(BASE_URL);
+
+        // Находим созданный товар
+        SelenideElement product = $$(PRODUCT_CARD)
+                .findBy(attribute("data-name", productName))
+                .shouldBe(visible);
+
+        // Добавляем его в корзину
+        product.$(ADD_TO_CART_BUTTON)
+                .shouldBe(visible)
+                .click();
 
         // Открываем корзину
         openCart();
 
-        // Получаем содержимое корзины
-        WebElement cartItems = wait.until(
-                ExpectedConditions.visibilityOfElementLocated(
-                        CART_ITEMS
-                )
-        );
+        $(CART_MODAL).shouldHave(text(productName));
 
-        // Проверяем наличие товара
-        wait.until(
-                ExpectedConditions.textToBePresentInElement(
-                        cartItems,
-                        productName
-                )
-        );
+        // Нажимаем "Оформить заказ"
+        $$("button")
+                .findBy(text("Оформить заказ"))
+                .shouldBe(visible)
+                .click();
 
-        assertTrue(
-                cartItems.getText().contains(productName),
-                "Добавленный товар должен отображаться в корзине"
-        );
-    }
-
-
-    // 1.3 Попытка входа в админку
-    // с неправильным логином и паролем
-
-    @Test
-    void shouldNotLoginWithInvalidCredentials() {
-
-        // Открываем страницу администратора
-        driver.get(ADMIN_URL);
-
-        // Вводим неправильные учетные данные
-        driver.findElement(USERNAME).sendKeys("wrongUser");
-        driver.findElement(PASSWORD).sendKeys("wrongPassword");
-
-        // Нажимаем кнопку входа
-        driver.findElement(LOGIN_BUTTON).click();
-
-        // Проверяем, что форма авторизации осталась доступна
-        WebElement usernameField = wait.until(
-                ExpectedConditions.visibilityOfElementLocated(
-                        USERNAME
-                )
-        );
-
-        assertTrue(
-                usernameField.isDisplayed(),
-                "Форма авторизации должна оставаться доступной"
-        );
-
-        // Проверяем, что форма создания товара недоступна
-        assertTrue(
-                driver.findElements(PRODUCT_NAME).isEmpty(),
-                "Пользователь с неверными учетными данными не должен "
-                        + "получить доступ к созданию товаров"
-        );
-    }
-
-
-    // 1.4 Проверка сохранения товаров в корзине
-    // после обновления страницы
-
-    @Test
-    void shouldKeepProductsInCartAfterPageRefresh() {
-
-        // Открываем витрину
-        driver.get(BASE_URL);
-
-        // Добавляем товар в корзину
-        String productName = addFirstProductToCart();
-
-        // Обновляем страницу
-        driver.navigate().refresh();
-
-        // Открываем корзину повторно
-        openCart();
-
-        // Получаем содержимое корзины
-        WebElement cartItems = wait.until(
-                ExpectedConditions.visibilityOfElementLocated(
-                        CART_ITEMS
-                )
-        );
-
-        // Проверяем, что товар сохранился после обновления
-        wait.until(
-                ExpectedConditions.textToBePresentInElement(
-                        cartItems,
-                        productName
-                )
-        );
-
-        assertTrue(
-                cartItems.getText().contains(productName),
-                "Товар должен сохраняться в корзине после обновления страницы"
-        );
+        // Ожидаем JavaScript Alert и принимаем его.
+        // Если Alert не появился, тест завершится ошибкой.
+        confirm();
     }
 }
