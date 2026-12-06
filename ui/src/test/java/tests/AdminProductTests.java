@@ -22,8 +22,11 @@ class AdminProductTests extends BaseTest {
 
     @Test
     void shouldAddProductInAdminAndShowNotification() {
-        String productName = "Task3 admin add " + System.nanoTime();
-        String productPrice = "125";
+        String productName =
+                CONFIG.productName() + " " + System.nanoTime();
+
+        String productPrice =
+                CONFIG.productPrice().toPlainString();
 
         loginAsAdmin();
 
@@ -33,9 +36,9 @@ class AdminProductTests extends BaseTest {
 
         $(TOAST).shouldHave(text("Товар успешно добавлен!"));
 
-        // Получаем ID созданного через UI товара, чтобы удалить его в @AfterEach.
         findProductIdAndRegisterForCleanup(productName);
     }
+
 
     @Test
     void shouldUpdateProductAndSeeChangesInAdminProductsList() {
