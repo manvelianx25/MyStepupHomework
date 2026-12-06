@@ -5,12 +5,15 @@ import com.mystepup.homework.config.ApiConfig;
 import com.mystepup.homework.utils.TestDataFactory;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,18 +23,33 @@ import static org.hamcrest.Matchers.*;
 public class RestAssuredTest {
 
     private final GoodsClient goodsClient = new GoodsClient();
+    private final Set<Long> createdGoodsIds = new LinkedHashSet<>();
+
+    @AfterEach
+    void cleanUpTestData() {
+        for (Long id : createdGoodsIds) {
+            try {
+                goodsClient.deleteGoods(id);
+            } catch (Exception exception) {
+                System.err.printf("Не удалось удалить товар id=%d: %s%n", id, exception.getMessage());
+            }
+        }
+    }
 
     // Вспомогательный метод: создаёт товар и возвращает его ID
     private long createGoodsAndGetId() {
         String name = TestDataFactory.generateGoodsName();
         BigDecimal price = TestDataFactory.generateGoodsPrice();
+        return createGoodsAndGetId(name, price);
+    }
 
+    private long createGoodsAndGetId(String name, BigDecimal price) {
         Response response = goodsClient.createGoods(name, price);
+        response.then().statusCode(200);
 
-        response.then()
-                .statusCode(200);
-
-        return response.jsonPath().getLong("data.id");
+        long id = response.jsonPath().getLong("data.id");
+        createdGoodsIds.add(id);
+        return id;
     }
 
     // Задача 1. Тест 1: список без RequestSpecification
@@ -67,9 +85,7 @@ public class RestAssuredTest {
         String name = TestDataFactory.generateGoodsName();
         BigDecimal price = TestDataFactory.generateGoodsPrice();
 
-        goodsClient.createGoods(name, price)
-                .then()
-                .statusCode(200);
+        createGoodsAndGetId(name, price);
 
         goodsClient.getGoodsList()
                 .then()
@@ -89,9 +105,7 @@ public class RestAssuredTest {
         String name = TestDataFactory.generateGoodsName();
         BigDecimal price = TestDataFactory.generateGoodsPrice();
 
-        goodsClient.createGoods(name, price)
-                .then()
-                .statusCode(200);
+        createGoodsAndGetId(name, price);
 
         Response response = goodsClient.getGoodsList()
                 .then()
@@ -138,7 +152,7 @@ public class RestAssuredTest {
     // GET /goods/{id}: отсутствующий товар -> 404
     @Test
     void getGoodsByMissingIdTest() {
-        goodsClient.getGoodsById(Long.MAX_VALUE)
+        goodsClient.getGoodsById(100L)
                 .then()
                 .statusCode(404);
     }
@@ -161,7 +175,7 @@ public class RestAssuredTest {
     // DELETE /goods/{id}: отсутствующий товар -> 404
     @Test
     void deleteMissingGoodsTest() {
-        goodsClient.deleteGoods(Long.MAX_VALUE)
+        goodsClient.deleteGoods(100L)
                 .then()
                 .statusCode(404);
     }
@@ -218,7 +232,7 @@ public class RestAssuredTest {
     @Test
     void updateMissingGoodsTest() {
         goodsClient.updateGoods(
-                        Long.MAX_VALUE,
+                        100L,
                         TestDataFactory.generateGoodsName(),
                         TestDataFactory.generateGoodsPrice()
                 )

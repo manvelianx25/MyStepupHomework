@@ -4,6 +4,8 @@ package tests;
 import com.codeborne.selenide.SelenideElement;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+
 import static com.codeborne.selenide.Condition.*;
 import static com.codeborne.selenide.Selenide.*;
 
@@ -27,8 +29,8 @@ public class SmartShopTests extends BaseTest {
     private void loginAsAdmin() {
         open(ADMIN_URL);
 
-        $(USERNAME).shouldBe(visible).setValue("admin");
-        $(PASSWORD).shouldBe(visible).setValue("secret123");
+        $(USERNAME).shouldBe(visible).setValue(ADMIN_LOGIN);
+        $(PASSWORD).shouldBe(visible).setValue(ADMIN_PASSWORD);
 
         $("button[type='submit']").shouldBe(enabled).click();
 
@@ -43,6 +45,8 @@ public class SmartShopTests extends BaseTest {
         $(PRODUCT_PRICE).shouldBe(visible).setValue(price);
 
         $(ADD_PRODUCT_BUTTON).shouldBe(enabled).click();
+        $("#toast-container .toast").shouldHave(text("Товар успешно добавлен!"));
+        findProductIdAndRegisterForCleanup(name);
     }
 
     // Добавление первого товара в корзину
@@ -85,6 +89,10 @@ public class SmartShopTests extends BaseTest {
     // и проверить его отображение
     @Test
     void shouldAddProductToCart() {
+        createProductViaApi(
+                "Selenide cart product " + System.nanoTime(),
+                new BigDecimal("100")
+        );
         open(BASE_URL);
 
         String productName = addFirstProductToCart();
@@ -113,6 +121,10 @@ public class SmartShopTests extends BaseTest {
     // в корзине после обновления страницы
     @Test
     void shouldKeepProductsInCartAfterPageRefresh() {
+        createProductViaApi(
+                "Selenide refresh product " + System.nanoTime(),
+                new BigDecimal("100")
+        );
         open(BASE_URL);
 
         String productName = addFirstProductToCart();
