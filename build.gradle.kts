@@ -20,6 +20,7 @@ dependencies {
     testImplementation("org.assertj:assertj-core:3.27.7")
     implementation("io.rest-assured:rest-assured:5.5.6")
     testImplementation("com.fasterxml.jackson.core:jackson-databind:2.21.7")
+    testImplementation("org.seleniumhq.selenium:selenium-java:4.27.0")
 }
 
 // Запуск всех тестов с возможностью фильтрации по тегу через -PtagName

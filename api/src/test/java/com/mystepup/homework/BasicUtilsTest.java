@@ -16,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BasicUtilsTest {
 
     private final Random random = new Random();
+    private int[] actualResult;
 
     // Критерий 1.3: строки до и после каждого теста
     @BeforeEach
